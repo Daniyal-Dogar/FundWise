@@ -1,61 +1,43 @@
-import { StyleSheet, View } from "react-native";
-import BalanceCard from "../../components/BalanceCard";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import CustomHeader from "../../components/CustomHeader";
 import IconCard from "../../components/IconCard";
+import LoadState from "../../components/LoadState";
+import MainBalanceCard from "../../components/MainBalanceCard";
+import { useBanking } from "../../context/bankingContext";
+import { colors } from "../../theme";
 
-export default function mainAccount(){
+const actions = [
+    [["money-bill-wave", "Send Money", "SendMoney"], ["money-bill-trend-up", "Receive Money", "ReceiveMoney"]],
+    [["file-lines", "Pay Bills", "PayBills"], ["money-bill-transfer", "Payments", "Payments"]],
+    [["credit-card", "Card", "Card"], ["mobile-screen", "Top Up", "TopUp"]]
+];
+
+export default function mainAccount() {
+    const { account, loading, error, reload } = useBanking();
+
     return (
         <View style={styles.background}>
-            <CustomHeader/>
-            <View>
-                <BalanceCard type={"Main Account"} name={"Daniyal Mushtaq"} balance={"100,000"} accNumber={"1234567"} statementOption={true}></BalanceCard>
-            </View>
-            <View style={styles.buttonPanelView}>
-                <View style={styles.buttonPanelColumnView}>
-                    <View style={styles.buttonPanelRowView}>
-                        <IconCard name={"money-bill-wave"} tag={"Send Money"} screen={"/screens/SendMoney"}></IconCard>
+            <CustomHeader />
+            <ScrollView contentContainerStyle={styles.content}>
+                <MainBalanceCard account={account} statementOption={true} />
+                <LoadState loading={loading} error={error} onRetry={() => reload()} />
+
+                <Text style={styles.heading} accessibilityRole="header">Quick actions</Text>
+                {actions.map((row) => (
+                    <View key={row[0][1]} style={styles.row}>
+                        {row.map(([icon, tag, route]) => (
+                            <IconCard key={tag} name={icon} tag={tag} screen={`/screens/${route}`} />
+                        ))}
                     </View>
-                    <View style={styles.buttonPanelRowView}>
-                        <IconCard name={"mobile-screen"} tag={"Top Up"} screen={"/screens/TopUp"}></IconCard>
-                    </View>
-                </View>
-                <View style={styles.buttonPanelColumnView}>
-                    <View style={styles.buttonPanelRowView}>
-                        <IconCard name={"file-lines"} tag={"Pay Bills"} screen={"/screens/PayBills"}></IconCard>
-                    </View>
-                    <View style={styles.buttonPanelRowView}>
-                        <IconCard name={"money-bill-transfer"} tag={"Payments"} screen={"/screens/Payments"}></IconCard>
-                    </View>
-                </View>
-                <View style={styles.buttonPanelColumnView}>
-                    <View style={styles.buttonPanelRowView}>
-                        <IconCard name={"credit-card"} tag={"Card"} screen={"/screens/Card"}></IconCard>
-                    </View>
-                    <View style={styles.buttonPanelRowView}>
-                        <IconCard name={"donate"} tag={"Donate"} screen={"/screens/Donate"}></IconCard>
-                    </View>
-                </View>
-            </View>
+                ))}
+            </ScrollView>
         </View>
     );
 }
-const styles=StyleSheet.create({
-    background:{
-        flex:1,
-        backgroundColor:"#f7f7f7"
-    },
-    buttonPanelView:{
-        flex:1,
-        paddingVertical:20,
-    },
-    buttonPanelColumnView:{
-        flex:1,
-        flexDirection:"row"
-    },
-    buttonPanelRowView:{
-        flex:1,
-        flexDirection:"row"
-    }
 
-    
+const styles = StyleSheet.create({
+    background: { flex: 1, backgroundColor: colors.background },
+    content: { paddingBottom: 20 },
+    heading: { fontSize: 16, fontWeight: "bold", color: colors.text, marginHorizontal: 16, marginTop: 12, marginBottom: 4 },
+    row: { flexDirection: "row", paddingHorizontal: 4 }
 });

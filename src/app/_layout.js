@@ -2,34 +2,74 @@
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { StyleSheet, View } from "react-native";
+import DialogHost from "../components/DialogHost";
+import { BankingProvider } from "../context/bankingContext";
 import { AuthProvider, useAuth } from "../context/authContext";
+import { colors } from "../theme";
+import { StatusBar } from "expo-status-bar";
 
 function RootNavigator() {
-    const { isLoggedIn } = useAuth();
+
+    const {
+        isLoggedIn,
+        loading,
+        touch
+    } = useAuth();
+
     const segments = useSegments();
+
     const router = useRouter();
 
     const inAuthGroup = segments[0] === "(auth)";
 
     useEffect(() => {
-        if (!isLoggedIn && !inAuthGroup) {
-            router.replace("/(auth)/Login");
-        }
-    }, [isLoggedIn, inAuthGroup, router]);
 
-    // Prevent protected screens from appearing before redirect
-    if (!isLoggedIn && !inAuthGroup) {
+        if (loading) return;
+
+        if (!isLoggedIn && !inAuthGroup) {
+
+            router.replace("/(auth)/Login");
+
+        }
+
+        if (isLoggedIn && inAuthGroup) {
+
+            router.replace("/(tabs)");
+
+        }
+
+    }, [
+        loading,
+        isLoggedIn,
+        inAuthGroup,
+        router
+    ]);
+
+    if (
+        loading ||
+        (!isLoggedIn && !inAuthGroup) ||
+        (isLoggedIn && inAuthGroup)
+    ) {
+
         return null;
+
     }
 
     return (
-        <View style={styles.background}>
+        // Sees every touch without claiming it, to reset the idle timer
+        <View
+            style={styles.background}
+            onStartShouldSetResponderCapture={() => {
+                touch();
+                return false;
+            }}
+        >
             <Stack
                 screenOptions={{
                     headerStyle: {
-                        backgroundColor: "#f7f7f7"
+                        backgroundColor: colors.background
                     },
-                    headerTintColor: "#01555b",
+                    headerTintColor: colors.primary,
                     headerTitleStyle: {
                         fontSize: 20,
                         fontWeight: "bold"
@@ -81,8 +121,12 @@ function RootNavigator() {
                 />
 
                 <Stack.Screen
-                    name="screens/Donate"
-                    options={{ headerTitle: "Donate" }}
+                    name="screens/ReceiveMoney"
+                    options={{ headerTitle: "Receive Money" }}
+                />
+
+                <Stack.Screen
+                    name="screens/AccountForm"
                 />
 
                 <Stack.Screen
@@ -92,12 +136,17 @@ function RootNavigator() {
             </Stack>
         </View>
     );
+
 }
 
 export default function RootLayout() {
     return (
         <AuthProvider>
-            <RootNavigator />
+            <BankingProvider>
+                <RootNavigator />
+            </BankingProvider>
+            <DialogHost />
+            <StatusBar style="dark" />
         </AuthProvider>
     );
 }
@@ -105,6 +154,8 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
     background: {
         flex: 1,
-        backgroundColor: "#f7f7f7"
+        backgroundColor: colors.background
     }
 });
+
+

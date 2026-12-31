@@ -8,15 +8,35 @@ import {
     Text,
     View
 } from "react-native";
+import LoadState from "../../components/LoadState";
+import { useAuth } from "../../context/authContext";
+import { useBanking } from "../../context/bankingContext";
+import { notify } from "../../lib/dialogs";
+import { setCardFrozen } from "../../services/bankingService";
+import { card as surface, colors, radius, shadow, tabular } from "../../theme";
 
 export default function CardScreen() {
 
     const [hideNumber, setHideNumber] = useState(true);
     const [hideCVC, setHideCVC] = useState(true);
-    const [isFrozen, setIsFrozen] = useState(false);
+    const { profile } = useAuth();
+    const { card, loading, error, reload } = useBanking();
 
-    const cardNumber = "4532 1234 5678 9012";
-    const cvc = "123";
+    if (!card) return <LoadState loading={loading} error={error} onRetry={() => reload()} />;
+
+    const isFrozen = card.is_frozen;
+    const cardNumber = card.card_number.replace(/(\d{4})(?=\d)/g, "$1 ");
+    const cvc = card.cvc;
+    const [year, month] = card.expires_on.split("-");
+
+    const toggleFrozen = async (frozen) => {
+        try {
+            await setCardFrozen(card.account_id, frozen);
+        } catch {
+            notify("Card Not Updated", "Please try again.");
+        }
+        reload();
+    };
 
     return (
         <ScrollView style={styles.background}>
@@ -37,7 +57,7 @@ export default function CardScreen() {
                     <View style={styles.cardTop}>
                         <Text style={styles.bankName}>FUNDWISE</Text>
 
-                        <Ionicons name="wifi" size={25} color="#ffffff" />
+                        <Ionicons name="wifi" size={25} color={colors.onPrimary} />
                     </View>
 
                     {/* Card Chip */}
@@ -58,14 +78,14 @@ export default function CardScreen() {
 
                         <View style={styles.cardHolder}>
                             <Text style={styles.cardLabel}>CARD HOLDER</Text>
-                            <Text style={styles.cardValue}>
-                                DANIYAL MUSHTAQ
+                            <Text style={styles.cardValue} numberOfLines={1}>
+                                {profile?.full_name?.toUpperCase()}
                             </Text>
                         </View>
 
                         <View>
                             <Text style={styles.cardLabel}>EXPIRES</Text>
-                            <Text style={styles.cardValue}>12/29</Text>
+                            <Text style={styles.cardValue}>{month}/{year.slice(2)}</Text>
                         </View>
 
                         <View>
@@ -82,7 +102,7 @@ export default function CardScreen() {
                     {/* Frozen Overlay */}
                     {isFrozen && (
                         <View style={styles.frozenOverlay}>
-                            <Ionicons name="snow" size={24} color="#ffffff" />
+                            <Ionicons name="snow" size={24} color={colors.onPrimary} />
                             <Text style={styles.frozenText}>
                                 CARD FROZEN
                             </Text>
@@ -98,8 +118,8 @@ export default function CardScreen() {
                             styles.statusDot,
                             {
                                 backgroundColor: isFrozen
-                                    ? "#dc3545"
-                                    : "#28a745"
+                                    ? colors.danger
+                                    : colors.success
                             }
                         ]} />
 
@@ -124,7 +144,7 @@ export default function CardScreen() {
                             <Ionicons
                                 name="card-outline"
                                 size={22}
-                                color="#01555b"
+                                color={colors.primary}
                             />
 
                             <View>
@@ -139,12 +159,13 @@ export default function CardScreen() {
 
                         <Switch
                             value={hideNumber}
+                            accessibilityLabel="Hide card number"
                             onValueChange={setHideNumber}
                             trackColor={{
-                                false: "#cccccc",
-                                true: "#01555b"
+                                false: colors.switchOff,
+                                true: colors.primary
                             }}
-                            thumbColor="#ffffff"
+                            thumbColor={colors.onPrimary}
                         />
                     </View>
 
@@ -154,7 +175,7 @@ export default function CardScreen() {
                             <Ionicons
                                 name="lock-closed-outline"
                                 size={22}
-                                color="#01555b"
+                                color={colors.primary}
                             />
 
                             <View>
@@ -169,12 +190,13 @@ export default function CardScreen() {
 
                         <Switch
                             value={hideCVC}
+                            accessibilityLabel="Hide CVC"
                             onValueChange={setHideCVC}
                             trackColor={{
-                                false: "#cccccc",
-                                true: "#01555b"
+                                false: colors.switchOff,
+                                true: colors.primary
                             }}
-                            thumbColor="#ffffff"
+                            thumbColor={colors.onPrimary}
                         />
                     </View>
 
@@ -184,7 +206,7 @@ export default function CardScreen() {
                             <Ionicons
                                 name="snow-outline"
                                 size={22}
-                                color="#01555b"
+                                color={colors.primary}
                             />
 
                             <View>
@@ -199,12 +221,13 @@ export default function CardScreen() {
 
                         <Switch
                             value={isFrozen}
-                            onValueChange={setIsFrozen}
+                            accessibilityLabel="Freeze card"
+                            onValueChange={toggleFrozen}
                             trackColor={{
-                                false: "#cccccc",
-                                true: "#01555b"
+                                false: colors.switchOff,
+                                true: colors.primary
                             }}
-                            thumbColor="#ffffff"
+                            thumbColor={colors.onPrimary}
                         />
                     </View>
 
@@ -225,7 +248,7 @@ const styles = StyleSheet.create({
 
     background: {
         flex: 1,
-        backgroundColor: "#f7f7f7"
+        backgroundColor: colors.background
     },
 
     container: {
@@ -236,35 +259,31 @@ const styles = StyleSheet.create({
     heading: {
         fontSize: 25,
         fontWeight: "bold",
-        color: "#01555b"
+        color: colors.primary
     },
 
     subtitle: {
         fontSize: 14,
-        color: "#777777",
+        color: colors.muted,
         marginTop: 5,
         marginBottom: 22
     },
 
     bankCard: {
+        ...shadow,
         width: "100%",
-        maxWidth: 350,
+        maxWidth: 360,
         aspectRatio: 1.586,
         alignSelf: "center",
-        backgroundColor: "#01555b",
-        borderRadius: 18,
+        backgroundColor: colors.primary,
+        borderRadius: radius.lg,
         padding: 18,
         justifyContent: "space-between",
-        elevation: 6,
-        shadowColor: "#000000",
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.2,
-        shadowRadius: 6,
         overflow: "hidden"
     },
 
     frozenCard: {
-        backgroundColor: "#52696a"
+        backgroundColor: colors.frozen
     },
 
     cardTop: {
@@ -276,14 +295,14 @@ const styles = StyleSheet.create({
     bankName: {
         fontSize: 18,
         fontWeight: "bold",
-        color: "#ffffff",
+        color: colors.onPrimary,
         letterSpacing: 2
     },
 
     chip: {
         width: 38,
         height: 27,
-        backgroundColor: "#d6c28a",
+        backgroundColor: colors.chip,
         borderRadius: 5,
         justifyContent: "center",
         overflow: "hidden"
@@ -291,16 +310,11 @@ const styles = StyleSheet.create({
 
     chipLine: {
         height: 1,
-        backgroundColor: "#8e805b",
+        backgroundColor: colors.chipLine,
         marginVertical: 4
     },
 
-    cardNumber: {
-        color: "#ffffff",
-        fontSize: 16,
-        letterSpacing: 1.5,
-        fontWeight: "600"
-    },
+    cardNumber: { ...tabular, color: colors.onPrimary, fontSize: 20, letterSpacing: 1, fontWeight: "600" },
 
     cardBottom: {
         flexDirection: "row",
@@ -312,24 +326,14 @@ const styles = StyleSheet.create({
         flex: 1
     },
 
-    cardLabel: {
-        fontSize: 8,
-        color: "#c7e0df",
-        marginBottom: 4,
-        margin:3,
-    },
+    cardLabel: { fontSize: 12, color: colors.onPrimarySoft, marginHorizontal: 4, marginBottom: 2 },
 
-    cardValue: {
-        color: "#ffffff",
-        fontSize: 10,
-        fontWeight: "600",
-        margin:3,
-    },
+    cardValue: { ...tabular, color: colors.onPrimary, fontSize: 14, fontWeight: "600", marginHorizontal: 4 },
 
     visa: {
         fontSize: 21,
         fontWeight: "bold",
-        color: "#ffffff",
+        color: colors.onPrimary,
         fontStyle: "italic"
     },
 
@@ -343,7 +347,7 @@ const styles = StyleSheet.create({
     },
 
     frozenText: {
-        color: "#ffffff",
+        color: colors.onPrimary,
         fontWeight: "bold",
         fontSize: 17,
         letterSpacing: 2
@@ -371,30 +375,17 @@ const styles = StyleSheet.create({
     statusText: {
         fontSize: 14,
         fontWeight: "600",
-        color: "#333333"
+        color: colors.text
     },
 
-    cardType: {
-        color: "#777777",
-        fontSize: 13
-    },
+    cardType: { color: colors.muted, fontSize: 13 },
 
-    section: {
-        backgroundColor: "#ffffff",
-        borderRadius: 15,
-        padding: 18,
-        marginBottom: 17,
-        elevation: 2,
-        shadowColor: "#000000",
-        shadowOpacity: 0.08,
-        shadowRadius: 4,
-        shadowOffset: { width: 0, height: 2 }
-    },
+    section: { ...surface, padding: 18, marginBottom: 17 },
 
     sectionHeading: {
         fontSize: 17,
         fontWeight: "bold",
-        color: "#01555b",
+        color: colors.primary,
         marginBottom: 10
     },
 
@@ -404,7 +395,7 @@ const styles = StyleSheet.create({
         justifyContent: "space-between",
         paddingVertical: 14,
         borderBottomWidth: 1,
-        borderBottomColor: "#eeeeee"
+        borderBottomColor: colors.divider
     },
 
     settingInfo: {
@@ -414,23 +405,10 @@ const styles = StyleSheet.create({
         flex: 1
     },
 
-    settingTitle: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: "#333333"
-    },
+    settingTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
 
-    settingDescription: {
-        fontSize: 11,
-        color: "#888888",
-        marginTop: 4
-    },
+    settingDescription: { fontSize: 13, color: colors.muted, marginTop: 4 },
 
-    warning: {
-        color: "#dc3545",
-        fontSize: 12,
-        marginTop: 15,
-        lineHeight: 18
-    }
+    warning: { color: colors.danger, fontSize: 13, marginTop: 15, lineHeight: 19 },
 
 });

@@ -1,42 +1,32 @@
-import Feather from '@expo/vector-icons/Feather';
-import { router } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text } from "react-native";
-export default function StatementCard({}){
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, Text } from "react-native";
+import { colors, radius } from "../theme";
+
+export default function StatementCard({ miniId }) {
     return (
-            <Pressable onPress={()=>{return router.push("/Statement")}} style={styles.pressable}>
-            <Feather name="bar-chart" size={24} color="#01555b" style={{borderLeftWidth:2,borderBottomWidth:2,borderColor:"#01555b"}} />
-            <Text style={styles.statementCard}> Statement</Text>
-            </Pressable>
+        <Pressable
+            onPress={() => router.push(miniId ? { pathname: "/Statement", params: { mini: miniId } } : "/Statement")}
+            style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
+            accessibilityRole="button"
+        >
+            <Ionicons name="stats-chart" size={18} color={colors.primary} />
+            <Text style={styles.label}>Statement</Text>
+        </Pressable>
     );
 }
-const styles=StyleSheet.create({
-    pressable:{
-        flexDirection:"row",
-        backgroundColor:"#ffffff",
-        borderRadius:10,
-        height:40,
-        justifyContent:"center",
-        alignItems:"center",
-        ...Platform.select({
-            ios:{
-                shadowColor:"#000000",
-                shadowRadius:5,
-                shadowOpacity:0.25,
-                shadowOffset:{width:0,height:4},
-            },
-            android:{
-                elevation:6,    
-            },
-            web:{
-                shadowColor:"#000000",
-                shadowRadius:5,
-                shadowOpacity:0.25,
-                shadowOffset:{width:0,height:4}, 
-            }
-        }),
+
+const styles = StyleSheet.create({
+    pressable: {
+        flexDirection: "row",
+        gap: 8,
+        backgroundColor: colors.card,
+        borderRadius: radius.sm,
+        minHeight: 44,
+        justifyContent: "center",
+        alignItems: "center",
+        marginTop: 16
     },
-    statementCard:{
-        fontSize:20,
-        color:"#01555b",
-    },
+    pressed: { opacity: 0.8 },
+    label: { fontSize: 16, fontWeight: "600", color: colors.primary }
 });

@@ -1,56 +1,32 @@
-import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
-import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
-import { router } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text } from "react-native";
-export default function IconCard({name,tag,screen}){
-        if (name==="donate") {
-            return(
-                <Pressable onPress={()=>router.push(screen)} style={styles.pressable}>
-                <FontAwesome5 name={name} size={24} style={styles.icon}/>
-                <Text style={styles.text}>{tag}</Text>
-                </Pressable>
-            );
-        }
-        else{
-            return (
-                <Pressable onPress={()=>router.push(screen)} style={styles.pressable}>
-                <FontAwesome6 name={name} size={24} style={styles.icon}/>
-                <Text style={styles.text}>{tag}</Text>
-                </Pressable>
-            );
-        }
+import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
+import { router } from "expo-router";
+import { Pressable, StyleSheet, Text } from "react-native";
+import { card, colors, radius } from "../theme";
+
+export default function IconCard({ name, tag, screen, compact }) {
+    return (
+        <Pressable
+            onPress={() => router.push(screen)}
+            style={({ pressed }) => [styles.pressable, compact && styles.compact, pressed && styles.pressed]}
+            accessibilityRole="button"
+        >
+            <FontAwesome6 name={name} size={compact ? 22 : 28} color={colors.primary} />
+            <Text style={styles.text}>{tag}</Text>
+        </Pressable>
+    );
 }
-const styles=StyleSheet.create({
-    pressable:{
-        flex:1,
-        backgroundColor:"#ffffff",
-        justifyContent:"center",
-        alignItems:"center",
-        borderRadius:20,
-        margin:10,
-        ...Platform.select({
-            ios:{
-                shadowColor:"#000000",
-                shadowRadius:5,
-                shadowOpacity:0.25,
-                shadowOffset:{width:0,height:4},
-            },
-            android:{
-                elevation:6,    
-            },
-            web:{
-                shadowColor:"#000000",
-                shadowRadius:5,
-                shadowOpacity:0.25,
-                shadowOffset:{width:0,height:4}, 
-            }
-        }),
+
+const styles = StyleSheet.create({
+    pressable: {
+        ...card,
+        flex: 1,
+        height: 104,
+        margin: 6,
+        gap: 10,
+        justifyContent: "center",
+        alignItems: "center"
     },
-    icon:{
-        fontSize:40,
-        color:"#01555b",
-    },
-    text:{
-        color:"#01555b",
-    }
+    compact: { height: 80, gap: 6, borderRadius: radius.md },
+    pressed: { backgroundColor: colors.primaryTint },
+    text: { fontSize: 14, fontWeight: "600", color: colors.primary }
 });

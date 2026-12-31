@@ -1,49 +1,32 @@
 
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
 import { useState } from "react";
 import {
-    Alert,
-    Pressable,
     ScrollView,
     StyleSheet,
     Text,
-    TextInput,
     View
 } from "react-native";
+import { notify } from "../../lib/dialogs";
+import { billAmount as billFor, formatPKR } from "../../lib/money";
 
-import BalanceCard from "../../components/BalanceCard";
+import Button from "../../components/Button";
+import FormField from "../../components/FormField";
+import SourceCard from "../../components/SourceCard";
+import { usePayment } from "../../hooks/usePayment";
+import { useSource } from "../../hooks/useSource";
+import { digits } from "../../lib/input";
+import { card, colors, tabular } from "../../theme";
 
-export default function SendMoneyScreen({
-    accountName = "Main Account",
-    balance = 100000
-}) {
+export default function PayBillsScreen() {
+    const source = useSource();
+    const { pay, submitting } = usePayment();
 
     const [consumerNumber, setConsumerNumber] = useState("");
     const [touched, setTouched] = useState(false);
 
-    // Generate a fixed bill amount from the consumer number
-    const generateBillAmount = (number) => {
+    const billAmount = billFor(consumerNumber);
 
-        if (!/^\d{14}$/.test(number)) {
-            return null;
-        }
-
-        let hash = 0;
-
-        for (let i = 0; i < number.length; i++) {
-            hash = (hash * 31 + Number(number[i])) % 19901;
-        }
-
-        return hash + 100;
-    };
-
-    // Automatically generated bill amount
-    const billAmount = generateBillAmount(consumerNumber);
-
-    // Convert available balance into a number
-    const availableBalance =
-        Number(String(balance).replace(/,/g, "")) || 0;
+    const availableBalance = source.balance;
 
     // Consumer number validation
     const validateConsumerNumber = () => {
@@ -76,25 +59,20 @@ export default function SendMoneyScreen({
         }
 
         if (billAmount > availableBalance) {
-            Alert.alert(
-                "Insufficient Balance",
-                "Your available balance is less than the bill amount."
-            );
+            notify("Insufficient Balance", "Your available balance is less than the bill amount.");
             return;
         }
 
-        Alert.alert(
-            "Bill Payment Successful",
-            `Consumer Number: ${consumerNumber}\nBill Amount: PKR ${billAmount.toLocaleString("en-PK")}`,
-            [
-                {
-                    text: "OK",
-                    onPress: () => router.back()
-                }
-            ]
+        pay(
+            { kind: "bill", target: consumerNumber, miniId: source.miniId },
+            () => ({
+                title: "Review bill payment",
+                amount: `PKR ${formatPKR(billAmount)}`,
+                rows: [["Consumer", consumerNumber], ["From", source.mini?.name ?? "Main Account"]],
+                confirmLabel: "Pay bill",
+                done: `PKR ${formatPKR(billAmount)} bill paid for consumer ${consumerNumber}.`
+            })
         );
-
-        // Actual bill payment will be implemented later.
     };
 
     return (
@@ -105,13 +83,7 @@ export default function SendMoneyScreen({
         >
 
             {/* Available Balance */}
-            <BalanceCard
-                type={accountName}
-                name="Daniyal"
-                balance={balance}
-                accNumber={123456789}
-                statementOption={false}
-            />
+            <SourceCard source={source} />
 
             {/* Bill Payment Form */}
             <View style={styles.formCard}>
@@ -125,70 +97,41 @@ export default function SendMoneyScreen({
                 </Text>
 
                 {/* Consumer Number */}
-                <View style={styles.inputGroup}>
+                <FormField
+                    label="Consumer Number"
+                    placeholder="Enter 14-digit consumer number"
+                    keyboardType="number-pad"
+                    maxLength={14}
+                    value={consumerNumber}
+                    onChangeText={(value) =>
+                        setConsumerNumber(digits(value))
+                    }
+                    onBlur={handleBlur}
+                    error={touched && consumerError && consumerError}
+                />
 
-                    <Text style={styles.label}>
-                        Consumer Number *
-                    </Text>
-
-                    <TextInput
-                        style={[
-                            styles.input,
-                            touched && consumerError && styles.inputError
-                        ]}
-                        placeholder="Enter 14-digit consumer number"
-                        placeholderTextColor="#999999"
-                        keyboardType="number-pad"
-                        maxLength={14}
-                        value={consumerNumber}
-                        onChangeText={(value) =>
-                            setConsumerNumber(value.replace(/[^0-9]/g, ""))
-                        }
-                        onBlur={handleBlur}
-                    />
-
-                    {touched && consumerError ? (
-                        <Text style={styles.errorText}>
-                            {consumerError}
-                        </Text>
-                    ) : null}
-
-                </View>
-
-                {/* Generated Bill Amount */}
+                {/* Bill Amount */}
                 {billAmount !== null && (
                     <View style={styles.billCard}>
 
                         <Text style={styles.billLabel}>
-                            Generated Bill Amount
+                            Bill Amount
                         </Text>
 
                         <Text style={styles.billAmount}>
-                            PKR {billAmount.toLocaleString("en-PK")}
+                            PKR {formatPKR(billAmount)}
                         </Text>
-
-                        <Text style={styles.helperText}>
-                            This amount is automatically generated using your consumer number.
-                        </Text>
-
                     </View>
                 )}
 
                 {/* Send Button */}
-                <Pressable
-                    style={styles.sendButton}
+                <Button
+                    label="Pay Bill"
+                    icon="receipt-outline"
                     onPress={handleSendMoney}
-                >
-                    <Ionicons
-                        name="send"
-                        size={18}
-                        color="#ffffff"
-                    />
-
-                    <Text style={styles.sendButtonText}>
-                        Pay Bill
-                    </Text>
-                </Pressable>
+                    loading={submitting}
+                    disabled={!source.ready}
+                />
 
             </View>
 
@@ -200,106 +143,33 @@ const styles = StyleSheet.create({
 
     background: {
         flex: 1,
-        backgroundColor: "#f7f7f7",
+        backgroundColor: colors.background,
     },
 
-    container: {
-        padding: 15,
-        paddingBottom: 30,
-    },
+    container: { paddingBottom: 30 },
 
-    formCard: {
-        backgroundColor: "#ffffff",
-        padding: 20,
-        borderRadius: 15,
-        elevation: 3,
-    },
+    formCard: { ...card, margin: 10, padding: 18 },
 
     formTitle: {
         fontSize: 21,
         fontWeight: "bold",
-        color: "#01555b",
+        color: colors.primary,
     },
 
     formSubtitle: {
         fontSize: 13,
-        color: "#777777",
+        color: colors.muted,
         marginTop: 5,
         marginBottom: 22,
     },
 
-    inputGroup: {
-        marginBottom: 20,
-    },
-
-    label: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: "#333333",
-        marginBottom: 9,
-    },
-
-    input: {
-        borderWidth: 1,
-        borderColor: "#dddddd",
-        borderRadius: 10,
-        paddingHorizontal: 13,
-        paddingVertical: 13,
-        fontSize: 14,
-        color: "#333333",
-        backgroundColor: "#ffffff",
-    },
-
-    inputError: {
-        borderColor: "#dc3545",
-    },
-
-    errorText: {
-        color: "#dc3545",
-        fontSize: 12,
-        marginTop: 6,
-    },
-
-    billCard: {
-        backgroundColor: "#e8f3f3",
-        padding: 18,
-        borderRadius: 10,
-        marginBottom: 20,
-    },
+    billCard: { backgroundColor: colors.primaryTint, padding: 18, borderRadius: 10, marginBottom: 20, alignItems: "center" },
 
     billLabel: {
-        color: "#555555",
+        color: colors.muted,
         fontSize: 14,
     },
 
-    billAmount: {
-        color: "#01555b",
-        fontSize: 26,
-        fontWeight: "bold",
-        marginTop: 8,
-    },
-
-    helperText: {
-        color: "#777777",
-        fontSize: 11,
-        marginTop: 8,
-    },
-
-    sendButton: {
-        backgroundColor: "#01555b",
-        padding: 15,
-        borderRadius: 10,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 10,
-        marginTop: 5,
-    },
-
-    sendButtonText: {
-        color: "#ffffff",
-        fontSize: 16,
-        fontWeight: "bold",
-    },
+    billAmount: { ...tabular, color: colors.primary, fontSize: 30, fontWeight: "bold", marginTop: 8 },
 
 });

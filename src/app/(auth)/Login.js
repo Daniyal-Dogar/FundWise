@@ -8,11 +8,14 @@ import {
     ScrollView,
     StyleSheet,
     Text,
-    TextInput,
     View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/authContext";
+import { notify } from "../../lib/dialogs";
+import FormField from "../../components/FormField";
+import { card as surface, colors } from "../../theme";
+import Button from "../../components/Button";
 export default function Login() {
     const { login } = useAuth();
 
@@ -20,6 +23,7 @@ export default function Login() {
     const [password, setPassword] = useState("");
 
     const [errors, setErrors] = useState({});
+    const [submitting, setSubmitting] = useState(false);
 
     const validate = () => {
         let newErrors = {};
@@ -41,12 +45,45 @@ export default function Login() {
         return Object.keys(newErrors).length === 0;
     };
 
-    const handleLogin = () => {
-        if (!validate()) return;
+    const handleLogin = async () => {
 
-        login();
+    if (!validate()) return;
+
+    try {
+
+        setSubmitting(true);
+
+        const { error } = await login(
+            email,
+            password
+        );
+
+        if (error) {
+
+            notify(
+                "Login Failed",
+                "Unable to sign in. Check your email and password."
+            );
+
+            return;
+        }
+
         router.replace("/(tabs)");
-    };
+
+    } catch (error) {
+
+        notify(
+            "Error",
+            "Something went wrong. Please try again."
+        );
+
+    } finally {
+
+        setSubmitting(false);
+
+    }
+
+};
 
     return (
         <SafeAreaView style={styles.background}>
@@ -71,14 +108,9 @@ export default function Login() {
                             Login to your FundWise account
                         </Text>
 
-                        <Text style={styles.label}>Email Address</Text>
-                        <TextInput
-                            style={[
-                                styles.input,
-                                errors.email && styles.inputError
-                            ]}
+                        <FormField
+                            label="Email Address"
                             placeholder="Enter your email"
-                            placeholderTextColor="#999"
                             keyboardType="email-address"
                             autoCapitalize="none"
                             value={email}
@@ -86,36 +118,27 @@ export default function Login() {
                                 setEmail(value);
                                 setErrors(prev => ({ ...prev, email: "" }));
                             }}
+                            error={errors.email}
                         />
-                        {errors.email ? (
-                            <Text style={styles.error}>{errors.email}</Text>
-                        ) : null}
 
-                        <Text style={styles.label}>Password</Text>
-                        <TextInput
-                            style={[
-                                styles.input,
-                                errors.password && styles.inputError
-                            ]}
+                        <FormField
+                            label="Password"
                             placeholder="Enter your password"
-                            placeholderTextColor="#999"
                             secureTextEntry
                             value={password}
                             onChangeText={(value) => {
                                 setPassword(value);
                                 setErrors(prev => ({ ...prev, password: "" }));
                             }}
+                            error={errors.password}
                         />
-                        {errors.password ? (
-                            <Text style={styles.error}>{errors.password}</Text>
-                        ) : null}
 
-                        <Pressable
-                            style={styles.button}
+                        <Button
+                            label="Login"
                             onPress={handleLogin}
-                        >
-                            <Text style={styles.buttonText}>Login</Text>
-                        </Pressable>
+                            loading={submitting}
+                            style={styles.button}
+                        />
 
                         <View style={styles.footer}>
                             <Text style={styles.footerText}>
@@ -123,6 +146,8 @@ export default function Login() {
                             </Text>
 
                             <Pressable
+                                style={styles.linkButton}
+                                accessibilityRole="link"
                                 onPress={() => router.push("/(auth)/Register")}
                             >
                                 <Text style={styles.link}> Register</Text>
@@ -138,13 +163,9 @@ export default function Login() {
 const styles = StyleSheet.create({
     background: {
         flex: 1,
-        backgroundColor: "#f7f7f7"
+        backgroundColor: colors.background
     },
-    container: {
-        flexGrow: 1,
-        justifyContent: "center",
-        padding: 22
-    },
+    container: { flexGrow: 1, justifyContent: "center", padding: 18 },
     logoContainer: {
         alignItems: "center",
         marginBottom: 30
@@ -152,81 +173,32 @@ const styles = StyleSheet.create({
     logo: {
         fontSize: 34,
         fontWeight: "bold",
-        color: "#01555b"
+        color: colors.primary
     },
     subtitle: {
-        color: "#777",
+        color: colors.muted,
         marginTop: 5,
         fontSize: 14
     },
-    card: {
-        backgroundColor: "#ffffff",
-        padding: 24,
-        borderRadius: 18,
-        elevation: 4,
-        shadowColor: "#000",
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 3 }
-    },
+    card: { ...surface, padding: 22 },
     heading: {
         fontSize: 25,
         fontWeight: "bold",
-        color: "#01555b"
+        color: colors.primary
     },
     description: {
-        color: "#777",
+        color: colors.muted,
         marginTop: 7,
         marginBottom: 25
     },
-    label: {
-        fontSize: 14,
-        fontWeight: "600",
-        color: "#333",
-        marginBottom: 8,
-        marginTop: 12
-    },
-    input: {
-        height: 50,
-        borderWidth: 1,
-        borderColor: "#ddd",
-        borderRadius: 10,
-        paddingHorizontal: 14,
-        fontSize: 15,
-        color: "#333",
-        backgroundColor: "#fff"
-    },
-    inputError: {
-        borderColor: "#dc3545"
-    },
-    error: {
-        color: "#dc3545",
-        fontSize: 12,
-        marginTop: 5
-    },
-    button: {
-        backgroundColor: "#01555b",
-        height: 50,
-        borderRadius: 10,
-        justifyContent: "center",
-        alignItems: "center",
-        marginTop: 28
-    },
-    buttonText: {
-        color: "#fff",
-        fontSize: 16,
-        fontWeight: "bold"
-    },
-    footer: {
-        flexDirection: "row",
-        justifyContent: "center",
-        marginTop: 22
-    },
+    button: { marginTop: 16 },
+    footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", marginTop: 10 },
+    linkButton: { minHeight: 44, justifyContent: "center", paddingHorizontal: 4 },
     footerText: {
-        color: "#666"
+        color: colors.muted
     },
     link: {
-        color: "#01555b",
+        color: colors.primary,
         fontWeight: "bold"
     }
 });

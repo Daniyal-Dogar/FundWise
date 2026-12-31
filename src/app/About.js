@@ -1,5 +1,6 @@
 
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { card as surface, colors } from "../theme";
 
 export default function About() {
     return (
@@ -64,7 +65,7 @@ const styles = StyleSheet.create({
 
     background: {
         flex: 1,
-        backgroundColor: "#f7f7f7",
+        backgroundColor: colors.background,
     },
 
     container: {
@@ -72,43 +73,31 @@ const styles = StyleSheet.create({
         paddingBottom: 25,
     },
 
-    card: {
-        backgroundColor: "#ffffff",
-        padding: 18,
-        borderRadius: 15,
-        marginBottom: 15,
-
-        elevation: 3,
-        shadowColor: "#000000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.12,
-        shadowRadius: 4,
-    },
+    card: { ...surface, padding: 18, marginBottom: 15 },
 
     heading: {
         fontSize: 19,
         fontWeight: "bold",
-        color: "#01555b",
+        color: colors.primary,
         marginBottom: 12,
     },
 
     projectTitle: {
         fontSize: 16,
         fontWeight: "600",
-        color: "#333333",
+        color: colors.text,
         lineHeight: 24,
     },
 
     description: {
         fontSize: 14,
-        color: "#555555",
+        color: colors.muted,
         lineHeight: 23,
-        textAlign: "justify",
     },
 
     bullet: {
         fontSize: 14,
-        color: "#555555",
+        color: colors.muted,
         lineHeight: 23,
         marginBottom: 10,
     },

@@ -1,13 +1,23 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { Tabs } from "expo-router";
+import { colors } from "../../theme";
 
+const icon = (name) => ({ focused, color }) => (
+    <Ionicons name={focused ? name : `${name}-outline`} size={20} color={color} />
+);
 
-export default function tabLayout(){
+export default function tabLayout() {
     return (
-        <Tabs screenOptions={{headerShown:false}}>
-            <Tabs.Screen name={"index"} options={{tabBarLabel:"Home",tabBarLabelStyle:{color:"#01555b"},tabBarIcon:({focused})=>{if(focused){return (<Ionicons name="home" size={20} color="#01555b" />);} else {return (<Ionicons name="home-outline" size={20} color="#01555b" />);}}}}></Tabs.Screen>
-            <Tabs.Screen name={"accounts"} options={{tabBarLabel:"Accounts",tabBarLabelStyle:{color:"#01555b"},tabBarIcon:({focused})=>{if(focused){return (<Ionicons name="wallet" size={20} color="#01555b" />);} else {return (<Ionicons name="wallet-outline" size={20} color="#01555b" />);}}}}></Tabs.Screen>
+        <Tabs
+            screenOptions={{
+                headerShown: false,
+                tabBarActiveTintColor: colors.primary,
+                tabBarInactiveTintColor: colors.muted,
+                tabBarLabelStyle: { fontWeight: "600" }
+            }}
+        >
+            <Tabs.Screen name={"index"} options={{ tabBarLabel: "Home", tabBarIcon: icon("home") }} />
+            <Tabs.Screen name={"accounts"} options={{ tabBarLabel: "Accounts", tabBarIcon: icon("wallet") }} />
         </Tabs>
     );
-    
 }
